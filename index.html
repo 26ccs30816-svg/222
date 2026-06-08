@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>훈민정음 가위바위보 카드 대결</title>
+  <link href="https://fonts.googleapis.com/css2?family=Gmarket+Sans:wght@300;500;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #F8F9FA;
+      --surface: #FFFFFF;
+      --primary: #4361EE;
+      --win: #2DC653;
+      --lose: #E63946;
+      --draw: #F4A261;
+      --text-main: #212529;
+      --text-sub: #6C757D;
+      --shadow: 0 4px 20px rgba(0,0,0,0.10);
+      --shadow-hover: 0 12px 32px rgba(67,97,238,0.22);
+      --radius: 20px;
+    }
+
+    body {
+      font-family: 'Gmarket Sans', 'Nanum Gothic', sans-serif;
+      background: var(--bg);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      overflow-x: hidden;
+    }
+
+    /* ───── 헤더 ───── */
+    header {
+      width: 100%;
+      max-width: 540px;
+      padding: 28px 24px 0;
+      text-align: center;
+    }
+
+    .game-title {
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      color: var(--primary);
+      margin-bottom: 4px;
+    }
+
+    .game-subtitle {
+      font-size: 0.78rem;
+      color: var(--text-sub);
+      letter-spacing: 0.5px;
+    }
+
+    /* ───── 스코어보드 ───── */
+    .scoreboard {
+      width: 100%;
+      max-width: 540px;
+      margin: 20px 24px 0;
+      background: var(--surface);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 18px 28px;
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+    }
+
+    .score-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .score-label {
+      font-size: 0.72rem;
+      color: var(--text-sub);
+      font-weight: 500;
+      letter-spacing: 0.4px;
+    }
+
+    .score-value {
+      font-size: 2rem;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .score-value.win  { color: var(--win); }
+    .score-value.draw { color: var(--draw); }
+    .score-value.lose { color: var(--lose); }
+
+    .score-divider {
+      width: 1px;
+      height: 40px;
+      background: #E9ECEF;
+    }
+
+    /* ───── 배틀 아레나 ───── */
+    .arena {
+      width: 100%;
+      max-width: 540px;
+      padding: 24px 24px 0;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0;
+    }
+
+    .arena-label {
+      font-size: 0.72rem;
+      color: var(--text-sub);
+      letter-spacing: 0.5px;
+      font-weight: 500;
+      margin-bottom: 6px;
+      align-self: flex-start;
+    }
+
+    /* 배틀 카드 영역 */
+    .battle-area {
+      width: 100%;
+      background: var(--surface);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 28px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 260px;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* 배틀 카드 쌍 */
+    .battle-cards {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      width: 100%;
+    }
+
+    .battle-slot {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .battle-slot-label {
+      font-size: 0.72rem;
+      color: var(--text-sub);
+      font-weight: 500;
+      letter-spacing: 0.3px;
+    }
+
+    .battle-card {
+      width: 110px;
+      height: 140px;
+      background: var(--surface);
+      border-radius: 16px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 3.2rem;
+      opacity: 0;
+      transform: scale(0.7) translateY(20px);
+      transition: opacity 0.4s ease, transform 0.4s cubic-bezier(0.34,1.56,0.64,1);
+      border: 2.5px solid transparent;
+    }
+
+    .battle-card.player-card { border-color: var(--primary); }
+    .battle-card.ai-card     { border-color: #ADB5BD; }
+    .battle-card.visible     { opacity: 1; transform: scale(1) translateY(0); }
+
+    .battle-card-name {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .vs-badge {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--text-sub);
+      background: #F1F3F5;
+      border-radius: 50%;
+      width: 38px;
+      height: 38px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* 결과 텍스트 */
+    .result-text {
+      font-size: 1.7rem;
+      font-weight: 700;
+      margin-top: 22px;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.4s ease 0.5s, transform 0.4s ease 0.5s;
+      letter-spacing: -0.5px;
+    }
+
+    .result-text.visible { opacity: 1; transform: translateY(0); }
+    .result-text.win  { color: var(--win); }
+    .result-text.lose { color: var(--lose); }
+    .result-text.draw { color: var(--draw); }
+
+    /* 대기 메시지 */
+    .idle-message {
+      font-size: 1rem;
+      color: var(--text-sub);
+      font-weight: 500;
+      text-align: center;
+      line-height: 1.7;
+      transition: opacity 0.3s;
+    }
+
+    /* AI 고민 중 */
+    .thinking-message {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--primary);
+      animation: blink 0.7s ease-in-out infinite;
+      display: none;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.2; }
+    }
+
+    /* ───── 선택 카드 영역 ───── */
+    .choice-section {
+      width: 100%;
+      max-width: 540px;
+      padding: 20px 24px 32px;
+    }
+
+    .choice-label {
+      font-size: 0.72rem;
+      color: var(--text-sub);
+      letter-spacing: 0.5px;
+      font-weight: 500;
+      margin-bottom: 12px;
+      text-align: center;
+    }
+
+    .choice-cards {
+      display: flex;
+      gap: 14px;
+      justify-content: center;
+    }
+
+    .choice-card {
+      flex: 1;
+      max-width: 150px;
+      background: var(--surface);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 22px 10px 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      border: 2.5px solid transparent;
+      transition: transform 0.25s cubic-bezier(0.34,1.56,0.64,1),
+                  box-shadow 0.25s ease,
+                  border-color 0.2s ease;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .choice-card:hover {
+      transform: translateY(-10px);
+      box-shadow: var(--shadow-hover);
+      border-color: var(--primary);
+    }
+
+    .choice-card:active {
+      transform: translateY(-4px) scale(0.97);
+    }
+
+    .choice-card.disabled {
+      pointer-events: none;
+      opacity: 0.55;
+    }
+
+    .choice-card-emoji {
+      font-size: 2.8rem;
+      line-height: 1;
+    }
+
+    .choice-card-name {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-main);
+      letter-spacing: -0.3px;
+    }
+
+    .choice-card-desc {
+      font-size: 0.68rem;
+      color: var(--text-sub);
+      text-align: center;
+      line-height: 1.4;
+    }
+
+    /* 다시하기 버튼 */
+    .replay-btn {
+      display: none;
+      margin-top: 18px;
+      padding: 12px 36px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 50px;
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(67,97,238,0.35);
+      transition: transform 0.2s, box-shadow 0.2s;
+      letter-spacing: -0.3px;
+    }
+
+    .replay-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(67,97,238,0.40);
+    }
+
+    .replay-btn:active { transform: scale(0.97); }
+
+    /* 전적 요약 뱃지 */
+    .record-badge {
+      font-size: 0.78rem;
+      color: var(--text-sub);
+      font-weight: 500;
+      margin-top: 6px;
+      letter-spacing: 0.2px;
+    }
+
+    /* 반응형 */
+    @media (max-width: 400px) {
+      .choice-card { padding: 16px 6px 14px; }
+      .choice-card-emoji { font-size: 2.2rem; }
+      .battle-card { width: 90px; height: 118px; font-size: 2.6rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 헤더 -->
+  <header>
+    <div class="game-title">✊ 훈민정음 가위바위보 카드 대결</div>
+    <div class="game-subtitle">AI와 한판 승부를 겨뤄보세요!</div>
+  </header>
+
+  <!-- 스코어보드 -->
+  <div class="scoreboard">
+    <div class="score-item">
+      <span class="score-label">승리</span>
+      <span class="score-value win" id="scoreWin">0</span>
+    </div>
+    <div class="score-divider"></div>
+    <div class="score-item">
+      <span class="score-label">무승부</span>
+      <span class="score-value draw" id="scoreDraw">0</span>
+    </div>
+    <div class="score-divider"></div>
+    <div class="score-item">
+      <span class="score-label">패배</span>
+      <span class="score-value lose" id="scoreLose">0</span>
+    </div>
+  </div>
+
+  <!-- 배틀 아레나 -->
+  <div class="arena">
+    <div class="battle-area" id="battleArea">
+
+      <!-- 대기 메시지 -->
+      <div class="idle-message" id="idleMessage">
+        아래 카드를 선택하면<br>AI와 대결이 시작됩니다!
+      </div>
+
+      <!-- AI 고민 중 메시지 -->
+      <div class="thinking-message" id="thinkingMessage">AI가 고민 중...</div>
+
+      <!-- 배틀 카드 쌍 -->
+      <div class="battle-cards" id="battleCards" style="display:none;">
+        <div class="battle-slot">
+          <span class="battle-slot-label">나의 선택</span>
+          <div class="battle-card player-card" id="playerBattleCard">
+            <span id="playerBattleEmoji"></span>
+            <span class="battle-card-name" id="playerBattleName"></span>
+          </div>
+        </div>
+        <div class="vs-badge">VS</div>
+        <div class="battle-slot">
+          <span class="battle-slot-label">AI의 선택</span>
+          <div class="battle-card ai-card" id="aiBattleCard">
+            <span id="aiBattleEmoji"></span>
+            <span class="battle-card-name" id="aiBattleName"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 결과 텍스트 -->
+      <div class="result-text" id="resultText"></div>
+
+      <!-- 다시하기 버튼 -->
+      <button class="replay-btn" id="replayBtn" onclick="resetGame()">다시 하기</button>
+
+    </div>
+  </div>
+
+  <!-- 선택 카드 영역 -->
+  <div class="choice-section">
+    <div class="choice-label">카드를 선택하세요</div>
+    <div class="choice-cards" id="choiceCards">
+      <div class="choice-card" onclick="play('가위')">
+        <span class="choice-card-emoji">✌️</span>
+        <span class="choice-card-name">가위</span>
+        <span class="choice-card-desc">보를 이기고<br>바위에 집니다</span>
+      </div>
+      <div class="choice-card" onclick="play('바위')">
+        <span class="choice-card-emoji">✊</span>
+        <span class="choice-card-name">바위</span>
+        <span class="choice-card-desc">가위를 이기고<br>보에 집니다</span>
+      </div>
+      <div class="choice-card" onclick="play('보')">
+        <span class="choice-card-emoji">🖐️</span>
+        <span class="choice-card-name">보</span>
+        <span class="choice-card-desc">바위를 이기고<br>가위에 집니다</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ── 데이터 ──────────────────────────────────────────
+    const CHOICES = {
+      '가위': { emoji: '✌️', beats: '보' },
+      '바위': { emoji: '✊', beats: '가위' },
+      '보':   { emoji: '🖐️', beats: '바위' },
+    };
+    const CHOICE_KEYS = ['가위', '바위', '보'];
+
+    let score = { win: 0, draw: 0, lose: 0 };
+    let isPlaying = false;
+
+    // ── 요소 참조 ────────────────────────────────────────
+    const idleMessage      = document.getElementById('idleMessage');
+    const thinkingMessage  = document.getElementById('thinkingMessage');
+    const battleCards      = document.getElementById('battleCards');
+    const playerBattleCard = document.getElementById('playerBattleCard');
+    const aiBattleCard     = document.getElementById('aiBattleCard');
+    const playerBattleEmoji= document.getElementById('playerBattleEmoji');
+    const playerBattleName = document.getElementById('playerBattleName');
+    const aiBattleEmoji    = document.getElementById('aiBattleEmoji');
+    const aiBattleName     = document.getElementById('aiBattleName');
+    const resultText       = document.getElementById('resultText');
+    const replayBtn        = document.getElementById('replayBtn');
+    const choiceCards      = document.getElementById('choiceCards');
+
+    // ── 스코어 업데이트 ──────────────────────────────────
+    function updateScore() {
+      document.getElementById('scoreWin').textContent  = score.win;
+      document.getElementById('scoreDraw').textContent = score.draw;
+      document.getElementById('scoreLose').textContent = score.lose;
+    }
+
+    // ── 승패 판정 ────────────────────────────────────────
+    function judge(player, ai) {
+      if (player === ai) return 'draw';
+      if (CHOICES[player].beats === ai) return 'win';
+      return 'lose';
+    }
+
+    // ── 게임 진행 ────────────────────────────────────────
+    function play(playerChoice) {
+      if (isPlaying) return;
+      isPlaying = true;
+
+      // 카드 비활성화
+      choiceCards.querySelectorAll('.choice-card').forEach(c => c.classList.add('disabled'));
+
+      // 대기 메시지 숨기기
+      idleMessage.style.display = 'none';
+      resultText.classList.remove('visible', 'win', 'lose', 'draw');
+      resultText.textContent = '';
+      replayBtn.style.display = 'none';
+      battleCards.style.display = 'none';
+
+      // 배틀 카드 초기화
+      playerBattleCard.classList.remove('visible');
+      aiBattleCard.classList.remove('visible');
+
+      // AI 고민 중 표시
+      thinkingMessage.style.display = 'block';
+
+      // 1초 후 결과 공개
+      setTimeout(() => {
+        const aiChoice = CHOICE_KEYS[Math.floor(Math.random() * 3)];
+        const result   = judge(playerChoice, aiChoice);
+
+        // AI 고민 중 숨기기
+        thinkingMessage.style.display = 'none';
+
+        // 배틀 카드 채우기
+        playerBattleEmoji.textContent = CHOICES[playerChoice].emoji;
+        playerBattleName.textContent  = playerChoice;
+        aiBattleEmoji.textContent     = CHOICES[aiChoice].emoji;
+        aiBattleName.textContent      = aiChoice;
+
+        // 배틀 카드 영역 표시
+        battleCards.style.display = 'flex';
+
+        // 애니메이션 딜레이로 순차 등장
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            playerBattleCard.classList.add('visible');
+            setTimeout(() => aiBattleCard.classList.add('visible'), 180);
+          });
+        });
+
+        // 결과 처리
+        if (result === 'win') {
+          score.win++;
+          resultText.textContent = '🎉 이겼습니다!';
+          resultText.className = 'result-text win';
+        } else if (result === 'lose') {
+          score.lose++;
+          resultText.textContent = '😢 졌습니다...';
+          resultText.className = 'result-text lose';
+        } else {
+          score.draw++;
+          resultText.textContent = '🤝 비겼습니다!';
+          resultText.className = 'result-text draw';
+        }
+
+        // 결과 텍스트 등장
+        setTimeout(() => resultText.classList.add('visible'), 50);
+
+        // 스코어 업데이트
+        updateScore();
+
+        // 다시하기 버튼 표시
+        setTimeout(() => { replayBtn.style.display = 'inline-block'; }, 700);
+
+        isPlaying = false;
+
+      }, 1000);
+    }
+
+    // ── 게임 리셋 ────────────────────────────────────────
+    function resetGame() {
+      // 배틀 카드 숨기기
+      playerBattleCard.classList.remove('visible');
+      aiBattleCard.classList.remove('visible');
+
+      setTimeout(() => {
+        battleCards.style.display = 'none';
+        resultText.classList.remove('visible', 'win', 'lose', 'draw');
+        resultText.textContent = '';
+        replayBtn.style.display = 'none';
+        idleMessage.style.display = 'block';
+
+        // 카드 활성화
+        choiceCards.querySelectorAll('.choice-card').forEach(c => c.classList.remove('disabled'));
+      }, 300);
+    }
+  </script>
+</body>
+</html>
